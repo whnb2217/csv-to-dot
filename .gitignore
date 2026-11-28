@@ -1,0 +1,12 @@
+/build/
+/build-*/
+/output/
+/outputs/
+/tools/graphviz/
+*.o
+*.obj
+*.d
+*.exe
+__pycache__/
+*.pyc
+/.pytest_cache/

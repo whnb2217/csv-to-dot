@@ -1,0 +1,11 @@
+序号,需求名称,功能编号,关键度,需求来源,表达式,需求解释,关联变量,关联参数,备注
+1,功率匹配,1,1,1,abs(Pgem_cmd+Pbatt_cmd-Pdem)<=eps(S)*Pdem,各阶段满足对应容差参数的功率匹配要求,Pdem Pgem_cmd Pbatt_cmd S,eps,
+2,发电系统指令范围,2,1,1,Pgem_cmd>=Pgem_min && Pgem_cmd<=Pgem_max,任一控制周期内，内部发电功率参考不得低于发电系统最小功率参数且不得高于发电系统最大功率参数。,Pgem_cmd,Pgem_min Pgem_max,
+3,发电功率指令变化率限制,2,1,1,-r_gem<=dPgem_cmd && dPgem_cmd<=r_gem,发电功率参考的变化率不得超过允许限值。,dPgem_cmd,r_gem,
+4,SOC保持限制,1,1,1,SOC>=SOC_min && SOC<=SOC_max,运行期间，电池SOC不得低于SOC下限参数且不得高于SOC上限参数。,SOC,SOC_min SOC_max,
+5,电池充放电功率范围,1,1,1,Pbatt_cmd>=Pchg_max && Pbatt_cmd<=Pdis_max,任一控制周期内，电池功率指令应处于充电下限与放电上限之间；充电为负，放电为正。,Pbatt_cmd,Pchg_max Pdis_max,
+6,预测偏高鲁棒功率跟随,1,2,2,!((Pdem>0) && (Pdem_pred>Pdem) && ((Pdem_pred-Pdem)<=pred_error_max*Pdem)) || (BASIC_OK && PHASE_OK),预测偏高且相对偏差位于预测偏差允许范围内时，满足基础约束及当前阶段功率匹配要求。,Pdem Pdem_pred,pred_error_max,BASIC_OK表示发电系统指令范围、发电功率指令变化率限制、SOC保持限制、电池充放电功率范围均满足；PHASE_OK表示当前飞行阶段的功率匹配要求满足
+7,预测偏低鲁棒功率跟随,1,2,2,!((Pdem>0) && (Pdem_pred<Pdem) && ((Pdem-Pdem_pred)<=-pred_error_min*Pdem)) || (BASIC_OK && PHASE_OK),预测偏低且相对偏差位于预测偏差允许范围内时，满足基础约束及当前阶段功率匹配要求。,Pdem Pdem_pred,pred_error_min,BASIC_OK表示发电系统指令范围、发电功率指令变化率限制、SOC保持限制、电池充放电功率范围均满足；PHASE_OK表示当前飞行阶段的功率匹配要求满足
+8,累计燃油消耗限值,1,3,1,m_fuel_sum<m_fuel_max,任务终点的累计燃油消耗应小于燃油消耗阈值。,m_fuel_sum,m_fuel_max,
+9,发电系统部分故障功率上限,3,2,1,!F1 || (Pgem_cmd<=k_gem_fault*Pgem_max),当发电系统出现F1所指示的部分故障时，内部功率参考应满足降级系数对应的功率约束。,Pgem_cmd F1,k_gem_fault Pgem_max,
+10,电池部分故障功率范围,3,2,1,!F2 || (Pbatt_cmd>=k_batt_fault*Pchg_max && Pbatt_cmd<=k_batt_fault*Pdis_max),当电池出现F2所指示的部分故障时，电池功率指令应满足降级系数对应的充、放电边界。,Pbatt_cmd F2,k_batt_fault Pchg_max Pdis_max,

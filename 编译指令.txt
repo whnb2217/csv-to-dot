@@ -1,0 +1,28 @@
+# CSV 转 DOT　编译并运行项目自己的 EMU 数据
+#
+# 在 Windows 文件资源管理器打开项目根目录（能看到 Makefile 和 render.cmd）。
+# 在资源管理器的地址栏输入 powershell，按回车。
+# 打开本文件，全选并复制，然后粘贴到 PowerShell。必要时按一次回车。
+# 请先确认 MinGW-w64 的 g++ 和 mingw32-make 在命令行可用。
+#
+# input 里有 EMU 的四份 CSV 和一份 MD 字典。reqviz.exe 读取它们，生成 DOT。
+# render.cmd 使用项目内的 Graphviz，把一份已有的 DOT 转成一张 PNG。
+# 脚本第一个参数是 DOT 路径，第二个参数可指定 PNG 路径。
+# 第二个参数省略时，PNG 生成在 DOT 旁边，与 DOT 同名。
+# 生成 PNG 需要完整的 tools\graphviz 目录。只出 DOT 时，执行编译和 reqviz.exe 两步即可。
+
+& {
+    mingw32-make -j2 BUILD_DIR=build-demo
+    if ($LASTEXITCODE -ne 0) { return }
+
+    .\build-demo\reqviz.exe --input '.\input' --output '.\output\emu'
+    if ($LASTEXITCODE -ne 0) { return }
+
+    .\render.cmd '.\output\emu\system_connections.dot'
+    if ($LASTEXITCODE -ne 0) { return }
+
+    .\render.cmd '.\output\emu\requirements_current.dot'
+}
+
+# 完成后，output\emu 内有两份 DOT 和两张同名 PNG。
+# 只编译时，单独执行 mingw32-make -j2 BUILD_DIR=build-demo 即可。

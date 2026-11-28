@@ -1,0 +1,4 @@
+序号,需求名称,功能编号,关键度,需求来源,表达式,需求解释,关联变量,关联参数,备注,sys
+1,流量限制,measure,,,q_flow<=flow_ceiling,流量不高于给定上限,q_flow,flow_ceiling,"原文包含 < & > 和 ""引号""，保留全部文字",logic
+2,报警时转速限制,drive,,,!alarm || cmd_speed<=speed_limits(phase),报警时采用当前档位的转速上限,alarm cmd_speed phase,speed_limits,,logic
+3,联合检查,drive,,,R1 && R2,同时满足前两条明确引用的需求,,,,logic

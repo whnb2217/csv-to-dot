@@ -1,0 +1,5 @@
+接口编号,发送方,接收方,变量名称,变量含义,单位,数组形状,数据类型,备注
+1,source,logic,q_flow,流量,L/min,,double,
+2,logic,actuator,cmd_speed,转速指令,rpm,,double,
+3,actuator,logic,alarm,报警状态,-,,bool,
+4,source,logic,phase,工作档位,-,,int,

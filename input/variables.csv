@@ -1,0 +1,17 @@
+变量编号,变量名称,中文含义,单位,数组形状,数据类型,数值下限,数值上限,备注
+1,Pdem,电推进系统总需求功率,W,,double,,,
+2,Pgem_cmd,发电系统内部功率参考,W,,double,,,
+3,Pbatt_cmd,电池功率指令,W,,double,,,
+4,SOC,电池荷电状态，采用0～1表示,%,,double,0,1,
+5,Pgem_real,发电系统实际输出功率,W,,double,,,
+6,Pbatt_real,电池实际功率,W,,double,,,
+7,Pdem_pred,预测需求功率,W,,double,,,
+8,m_fuel_dot,瞬时燃油质量流率,kg/s,,double,0,,
+9,m_fuel_sum,任务累计燃油消耗,kg,,double,,,
+10,H,飞行高度,m,,double,0,5000,
+11,Ngen_req,发电机转速请求值,rad/s,,double,,,
+12,Throttle_req,发动机节气门开度请求值,-,,double,,,
+13,dPgem_cmd,发电功率参考变化率,W/s,,double,,,与r_gem采用相同单位
+14,S,飞行阶段,-,,int,,,取值见E1
+15,F1,发电系统部分故障标志,-,,int,,,1表示检测到故障，0表示未检测到
+16,F2,电池部分故障标志,-,,int,,,1表示检测到故障，0表示未检测到

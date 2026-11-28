@@ -1,0 +1,14 @@
+{
+  "graphviz": {
+    "version": "16.1.1",
+    "platform": "Windows x64",
+    "source_page": "https://graphviz.org/download/",
+    "url": "https://gitlab.com/api/v4/projects/4207231/packages/generic/graphviz-releases/16.1.1/windows_10_cmake_Release_Graphviz-16.1.1-win64.zip",
+    "checksum_url": "https://gitlab.com/api/v4/projects/4207231/packages/generic/graphviz-releases/16.1.1/windows_10_cmake_Release_Graphviz-16.1.1-win64.zip.sha256",
+    "sha256": "72b1f3a9a1fd3f6e726478c1e044a95483a8fbddec13ba2fb395438d75d001b4",
+    "archive": "graphviz-16.1.1-win64.zip",
+    "executable": "graphviz/Graphviz-16.1.1-win64/bin/dot.exe",
+    "purpose": "Optional PNG rendering; not required for data validation or DOT generation",
+    "verified_date": "2026-11-11"
+  }
+}

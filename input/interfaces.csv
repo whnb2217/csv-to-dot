@@ -1,0 +1,12 @@
+接口编号,发送方,接收方,变量名称,变量含义,单位,数组形状,数据类型,备注
+1,1,5,Pdem,电推进系统总需求功率,W,,double,
+2,2,5,Pgem_real,发电系统实际输出功率,W,,double,
+3,3,5,Pbatt_real,电池实际功率,W,,double,
+4,3,5,SOC,电池荷电状态，采用0～1表示,%,,double,
+5,5,2,Ngen_req,发电机转速请求值,rad/s,,double,
+6,5,4,Throttle_req,发动机节气门开度请求值,-,,double,
+7,5,3,Pbatt_cmd,电池功率指令,W,,double,
+8,1,5,S,飞行阶段,-,,int,
+9,1,5,Pdem_pred,预测需求功率,W,,double,
+10,4,5,m_fuel_dot,瞬时燃油质量流率,kg/s,,double,
+11,1,5,H,飞行高度,m,,double,
