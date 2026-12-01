@@ -99,7 +99,12 @@ class CliTests(unittest.TestCase):
 
     def test_standalone_runtime_without_compiler_on_path(self):
         environment = os.environ.copy()
-        environment["PATH"] = str(Path(os.environ.get("SystemRoot", "C:/Windows")) / "System32")
+        if os.name == "nt":
+            environment["PATH"] = str(Path(os.environ.get("SystemRoot", "C:/Windows")) / "System32")
+        else:
+            empty_path = self.work / "empty-path"
+            empty_path.mkdir()
+            environment["PATH"] = str(empty_path)
         result = subprocess.run([str(EXE), "--input", str(self.data), "--output", str(self.out),
                                  "--encoding", "utf-8"], cwd=ROOT, env=environment, encoding="utf-8",
                                 capture_output=True, timeout=30)
@@ -433,13 +438,14 @@ class CliTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("[DOT002]", result.stderr)
 
-    def test_junction_output_overlap(self):
-        if os.name != "nt":
-            self.skipTest("Windows junction only")
+    def test_linked_output_overlap(self):
         junction = self.work / "linked-input"
-        created = subprocess.run(["cmd", "/c", "mklink", "/J", str(junction), str(self.data)],
-                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10)
-        self.assertEqual(created.returncode, 0, created.stderr)
+        if os.name == "nt":
+            created = subprocess.run(["cmd", "/c", "mklink", "/J", str(junction), str(self.data)],
+                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10)
+            self.assertEqual(created.returncode, 0, created.stderr)
+        else:
+            junction.symlink_to(self.data, target_is_directory=True)
         result = run("--input", self.data, "--output", junction / "new" / "deep", "--encoding", "utf-8")
         self.fails(result, "OUT001")
         self.assertFalse((junction / "new").exists())

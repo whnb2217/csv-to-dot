@@ -1,47 +1,62 @@
-CXX := g++
-PYTHON ?= python
+CC := gcc
 CPPFLAGS := -Isrc
-CXXFLAGS := -std=c++11 -O2 -g -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -MMD -MP
+CFLAGS := -std=c11 -O2 -g -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -MMD -MP
 BUILD_DIR := build
-TARGET := $(BUILD_DIR)/reqviz.exe
-TEST_TARGET := $(BUILD_DIR)/core_tests.exe
-LDFLAGS := -static-libstdc++ -static-libgcc
+OBJ_DIR := $(BUILD_DIR)/obj-c
+
+ifeq ($(OS),Windows_NT)
+SHELL := cmd.exe
+PYTHON ?= python
+EXE := .exe
+LDFLAGS := -static
 LDLIBS := -lshell32
+MAKE_DIRECTORY = mkdir "$(subst /,\,$@)"
+else
+PYTHON ?= python3
+LDLIBS := -lm
+MAKE_DIRECTORY = mkdir -p "$@"
+endif
+
+TARGET := $(BUILD_DIR)/reqviz$(EXE)
+TEST_TARGET := $(BUILD_DIR)/core_tests$(EXE)
 
 SOURCES := \
-	src/main.cpp \
-	src/input.cpp \
-	src/validator.cpp \
-	src/path.cpp \
-	src/system_graph.cpp \
-	src/requirement_graph.cpp \
-	src/dot_writer.cpp
-OBJECTS := $(patsubst src/%.cpp,$(BUILD_DIR)/%.o,$(SOURCES))
-TEST_OBJECTS := $(BUILD_DIR)/core_tests.o \
-	$(addprefix $(BUILD_DIR)/,input.o path.o system_graph.o requirement_graph.o)
+	src/main.c \
+	src/common.c \
+	src/input.c \
+	src/validator.c \
+	src/path.c \
+	src/system_graph.c \
+	src/requirement_graph.c \
+	src/dot_writer.c
+OBJECTS := $(patsubst src/%.c,$(OBJ_DIR)/%.o,$(SOURCES))
+TEST_OBJECTS := $(OBJ_DIR)/core_tests.o $(filter-out $(OBJ_DIR)/main.o,$(OBJECTS))
 DEPS := $(sort $(OBJECTS:.o=.d) $(TEST_OBJECTS:.o=.d))
 
 .PHONY: all clean test
 
 all: $(TARGET)
 
-$(TARGET): $(OBJECTS)
-	$(CXX) $(OBJECTS) $(LDFLAGS) $(LDLIBS) -o $@
+$(TARGET): $(OBJECTS) Makefile
+	$(CC) $(LDFLAGS) $(OBJECTS) $(LDLIBS) -o "$@"
 
-$(BUILD_DIR)/%.o: src/%.cpp | $(BUILD_DIR)
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $< -o $@
+$(OBJ_DIR)/%.o: src/%.c | $(OBJ_DIR)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c "$<" -o "$@"
 
-$(BUILD_DIR)/core_tests.o: tests/core_tests.cpp | $(BUILD_DIR)
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $< -o $@
+$(OBJ_DIR)/core_tests.o: tests/core_tests.c | $(OBJ_DIR)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c "$<" -o "$@"
 
-$(TEST_TARGET): $(TEST_OBJECTS)
-	$(CXX) $(TEST_OBJECTS) $(LDFLAGS) -o $@
+$(TEST_TARGET): $(TEST_OBJECTS) Makefile
+	$(CC) $(LDFLAGS) $(TEST_OBJECTS) $(LDLIBS) -o "$@"
 
 $(BUILD_DIR):
-	mkdir "$(subst /,\,$(BUILD_DIR))"
+	$(MAKE_DIRECTORY)
+
+$(OBJ_DIR): | $(BUILD_DIR)
+	$(MAKE_DIRECTORY)
 
 test: all $(TEST_TARGET)
-	$(TEST_TARGET)
+	"$(TEST_TARGET)"
 	$(PYTHON) tests/test_cli.py --exe "$(TARGET)"
 
 clean:

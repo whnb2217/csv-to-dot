@@ -1,28 +1,50 @@
-# CSV 转 DOT　编译并运行项目自己的 EMU 数据
-#
-# 在 Windows 文件资源管理器打开项目根目录（能看到 Makefile 和 render.cmd）。
-# 在资源管理器的地址栏输入 powershell，按回车。
-# 打开本文件，全选并复制，然后粘贴到 PowerShell。必要时按一次回车。
-# 请先确认 MinGW-w64 的 g++ 和 mingw32-make 在命令行可用。
-#
-# input 里有 EMU 的四份 CSV 和一份 MD 字典。reqviz.exe 读取它们，生成 DOT。
-# render.cmd 使用项目内的 Graphviz，把一份已有的 DOT 转成一张 PNG。
-# 脚本第一个参数是 DOT 路径，第二个参数可指定 PNG 路径。
-# 第二个参数省略时，PNG 生成在 DOT 旁边，与 DOT 同名。
-# 生成 PNG 需要完整的 tools\graphviz 目录。只出 DOT 时，执行编译和 reqviz.exe 两步即可。
+csv-to-dot　从源码编译和出图
 
-& {
-    mingw32-make -j2 BUILD_DIR=build-demo
-    if ($LASTEXITCODE -ne 0) { return }
+完整解压后，打开能看见 Makefile、src 和 input 的目录。
+选自己的系统，先输入编译命令，再运行下一行处理随附的 EMU 样例。
 
-    .\build-demo\reqviz.exe --input '.\input' --output '.\output\emu'
-    if ($LASTEXITCODE -ne 0) { return }
+Windows（PowerShell 或 cmd）
+    mingw32-make
+    .\build\reqviz.exe --input .\input --output .\output\emu
 
-    .\render.cmd '.\output\emu\system_connections.dot'
-    if ($LASTEXITCODE -ne 0) { return }
+Linux（终端）
+    make
+    ./build/reqviz --input ./input --output ./output/emu
 
-    .\render.cmd '.\output\emu\requirements_current.dot'
-}
+两个系统使用同一套 C11 源码和同一份 Makefile，程序都生成在 build 目录。
+样例运行后应报告 5 个子系统、10 条需求、13 个参数、16 个变量和 11 个接口。
+output/emu 内会生成 system_connections.dot（子系统交联总图）和
+requirements_current.dot（需求关系图）。打开源码交付包中的 reference/emu 可查看参考图。
 
-# 完成后，output\emu 内有两份 DOT 和两张同名 PNG。
-# 只编译时，单独执行 mingw32-make -j2 BUILD_DIR=build-demo 即可。
+第一次准备编译工具
+
+Windows x64 使用 MinGW-w64 GCC 和 mingw32-make；Windows ARM64 使用 ARM64 版
+LLVM-MinGW（UCRT），其中 gcc 命令调用 Clang。把对应工具链的 bin 目录加入 PATH，
+重新打开终端。gcc -dumpmachine 可查看编译目标：x86_64 对应 x64，aarch64 对应 ARM64。
+
+Linux 需要本架构的 GCC、GNU Make 和系统 C 开发库。读取 GBK 数据需要系统 iconv 支持
+CP936。以下是已测发行版的安装示例，在有管理员权限的终端执行对应的一行即可。
+这些示例也装好运行测试用的 Python。
+    Ubuntu / Debian    apt-get update && apt-get install build-essential python3
+    Fedora             dnf install gcc glibc-devel make python3 glibc-gconv-extra
+    Alpine             apk add gcc musl-dev make python3
+
+运行自动测试（可选）
+
+安装 Python 3.9 或以上版本后，在同一目录执行对应命令。
+    Windows    mingw32-make test
+    Linux      make test
+应先看到 Core tests passed，随后显示 Ran 34 tests 和 OK。
+编译和生成 DOT 均无需 Python。生成 PNG 可另装 Graphviz，命令示例：
+    dot -Tpng output/emu/system_connections.dot -o output/emu/system_connections.png
+
+仅有编译器时（可选）
+
+也可以直接编译到项目根目录。下面的命令供已经装好 C 编译器、希望省去 Make 的用户使用。
+Windows PowerShell：
+    $sources = (Get-ChildItem -Path '.\src\*.c').FullName
+    gcc -std=c11 -O2 -static @sources -lshell32 -o .\reqviz.exe
+    .\reqviz.exe --input .\input --output .\output\emu
+Linux：
+    gcc -std=c11 -O2 src/*.c -lm -o reqviz
+    ./reqviz --input ./input --output ./output/emu

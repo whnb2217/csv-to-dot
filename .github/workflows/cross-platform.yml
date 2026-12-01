@@ -1,0 +1,36 @@
+name: Cross-platform tests
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: GCC tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-22.04, ubuntu-24.04, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and test on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:Path = "C:\mingw64\bin;$env:Path"
+          mingw32-make
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          mingw32-make test
+      - name: Build and test on Ubuntu
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          make
+          make test

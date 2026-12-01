@@ -1,0 +1,92 @@
+name: Additional compatibility tests
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/compatibility.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hosted:
+    name: Native tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-11-arm, ubuntu-26.04, ubuntu-26.04-arm]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and test on Windows x64
+        if: matrix.os == 'windows-2022'
+        shell: pwsh
+        run: |
+          $env:Path = "C:\mingw64\bin;$env:Path"
+          mingw32-make
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          mingw32-make test
+      - name: Build and test a native Windows ARM64 executable
+        if: matrix.os == 'windows-11-arm'
+        shell: pwsh
+        run: |
+          $toolchain = 'llvm-mingw-20261117-ucrt-aarch64'
+          $archive = Join-Path $env:RUNNER_TEMP "$toolchain.zip"
+          Invoke-WebRequest "https://github.com/mstorsjo/llvm-mingw/releases/download/20261117/$toolchain.zip" -OutFile $archive
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne 'c7f56de1d7aca15196c19083a799205390397b8b87a825aec3485e1e4f3c2cdd') {
+            throw 'The LLVM-MinGW download does not match its published SHA-256.'
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath $env:RUNNER_TEMP
+          $llvmBin = Join-Path $env:RUNNER_TEMP "$toolchain\bin"
+          $env:Path = "$llvmBin;$env:Path"
+          gcc --version
+          gcc -dumpmachine
+          mingw32-make
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          mingw32-make test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $machine = llvm-readobj.exe --file-headers build/reqviz.exe | Select-String 'IMAGE_FILE_MACHINE_ARM64'
+          if (!$machine) { throw 'Expected a native ARM64 executable.' }
+          $machine.Line.Trim()
+      - name: Build and test on Ubuntu
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          uname -m
+          make
+          make test
+          file build/reqviz
+
+  distributions:
+    name: Container tests (${{ matrix.image }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: debian:trixie-slim
+            setup: apt-get update; apt-get install -y --no-install-recommends gcc libc6-dev make python3
+          - image: fedora:45
+            setup: dnf -y install gcc glibc-devel make python3 glibc-gconv-extra
+          - image: alpine:3.24
+            setup: apk add --no-cache gcc musl-dev make python3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and test in the distribution
+        env:
+          DISTRO_IMAGE: ${{ matrix.image }}
+          DISTRO_SETUP: ${{ matrix.setup }}
+        shell: bash
+        run: |
+          docker run --rm --mount "type=bind,source=$GITHUB_WORKSPACE,target=/project,readonly" \
+            --workdir /work "$DISTRO_IMAGE" sh -ec "
+              $DISTRO_SETUP
+              cp -R /project/src /project/tests /project/Makefile .
+              make
+              make test
+            "
